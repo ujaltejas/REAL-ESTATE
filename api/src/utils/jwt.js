@@ -1,15 +1,30 @@
+
 import jwt from "jsonwebtoken";
 
+export const getCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === "production";
+
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+    maxAge: 24 * 60 * 60 * 1000,
+  };
+};
+
 const generateToken = (id, role, res) => {
-  const token = jwt.sign({ id, role }, process.env.JWT_SECRET, {
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    throw new Error("JWT_SECRET is missing");
+  }
+
+  const token = jwt.sign({ id, role }, secret, {
     expiresIn: "1d",
   });
 
-  res.cookie("token", token, {
-    httpOnly: true, // Prevents client-side access
-    secure: true, // Ensures HTTPS in production
-    sameSite: "strict", // Prevents CSRF attacks
-  });
+  res.cookie("token", token, getCookieOptions());
 };
 
 export default generateToken;

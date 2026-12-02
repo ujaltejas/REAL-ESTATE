@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import User from "../models/user.model.js";
 import jwt from "jsonwebtoken";
-import generateToken from "../utils/jwt.js";
+import generateToken, { getCookieOptions } from "../utils/jwt.js";
 import uploadImage from "../utils/cloudinary.js";
 
 
@@ -13,7 +13,7 @@ export const register = async (req, res) => {
     const { username, email, password, role } = req.body;
     console.log(req.body);
     console.log(req.file);
-                              
+
     if (!req?.file) {
       return res.status(400).json({ message: "Image is required" });
     }
@@ -159,7 +159,7 @@ export const updateUserProfile = async (req, res) => {
 
 export const logout = (req, res) => {
   try {
-    res.clearCookie("token");
+    res.clearCookie("token", getCookieOptions());
 
     res.status(200).json({ message: "User logged out successfully" });
   } catch (error) {
