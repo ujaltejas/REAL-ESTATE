@@ -11,8 +11,6 @@ const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 export const register = async (req, res) => {
   try {
     const { username, email, password, role } = req.body;
-    console.log(req.body);
-    console.log(req.file);
 
     if (!req?.file) {
       return res.status(400).json({ message: "Image is required" });
@@ -66,7 +64,6 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    console.log(email, password);
 
     // Validate email format
     if (!emailRegex.test(email)) {

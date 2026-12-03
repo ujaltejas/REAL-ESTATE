@@ -19,30 +19,30 @@ const transporter = nodemailer.createTransport({
 // Create a new property with image uploads
 export const createProperty = async (req, res) => {
   try {
-    const { 
-      title, 
-      description, 
-      type, 
-      status, 
-      price, 
-      address, 
-      city, 
-      state, 
-      lat, 
-      lng, 
-      bedrooms, 
-      bathrooms, 
-      area, 
-      parking 
+    const {
+      title,
+      description,
+      type,
+      status,
+      price,
+      address,
+      city,
+      state,
+      lat,
+      lng,
+      bedrooms,
+      bathrooms,
+      area,
+      parking
     } = req.body;
 
     // Check property limit for regular users
     if (req.user.role === "user") {
       const userProperties = await Property.countDocuments({ owner: req.user.id });
       if (userProperties >= 5) {
-        return res.status(403).json({ 
-          success: false, 
-          message: "Regular users can only add up to 5 properties. Please upgrade to agent role for unlimited properties." 
+        return res.status(403).json({
+          success: false,
+          message: "Regular users can only add up to 5 properties. Please upgrade to agent role for unlimited properties."
         });
       }
     }
@@ -109,10 +109,10 @@ export const createProperty = async (req, res) => {
     });
   } catch (error) {
     console.error("Error creating property:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: "Error creating property", 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      message: "Error creating property",
+      error: error.message
     });
   }
 };
@@ -120,17 +120,17 @@ export const createProperty = async (req, res) => {
 // Get all properties with filtering
 export const getAllProperties = async (req, res) => {
   try {
-    const { 
-      type, 
-      status, 
-      city, 
-      minPrice, 
-      maxPrice, 
-      bedrooms, 
+    const {
+      type,
+      status,
+      city,
+      minPrice,
+      maxPrice,
+      bedrooms,
       bathrooms,
-      sort = "-createdAt" 
+      sort = "-createdAt"
     } = req.query;
-    
+
     // Build query
     let query = {};
 
@@ -138,14 +138,14 @@ export const getAllProperties = async (req, res) => {
     if (type) query.type = type;
     if (status) query.status = status;
     if (city) query["location.city"] = new RegExp(city, "i");
-    
+
     // Price range
     if (minPrice || maxPrice) {
       query.price = {};
       if (minPrice) query.price.$gte = Number(minPrice);
       if (maxPrice) query.price.$lte = Number(maxPrice);
     }
-    
+
     // Features
     if (bedrooms) query["features.bedrooms"] = { $gte: Number(bedrooms) };
     if (bathrooms) query["features.bathrooms"] = { $gte: Number(bathrooms) };
@@ -174,10 +174,10 @@ export const getAllProperties = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching properties:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: "Error fetching properties", 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      message: "Error fetching properties",
+      error: error.message
     });
   }
 };
@@ -189,9 +189,9 @@ export const getPropertyById = async (req, res) => {
       .populate("owner", "username email avatar role");
 
     if (!property) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Property not found" 
+      return res.status(404).json({
+        success: false,
+        message: "Property not found"
       });
     }
 
@@ -201,19 +201,19 @@ export const getPropertyById = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching property:", error);
-    
+
     // Check if error is due to invalid ID format
     if (error.kind === 'ObjectId') {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Property not found" 
+      return res.status(404).json({
+        success: false,
+        message: "Property not found"
       });
     }
-    
-    res.status(500).json({ 
-      success: false, 
-      message: "Error fetching property", 
-      error: error.message 
+
+    res.status(500).json({
+      success: false,
+      message: "Error fetching property",
+      error: error.message
     });
   }
 };
@@ -222,49 +222,49 @@ export const getPropertyById = async (req, res) => {
 export const updateProperty = async (req, res) => {
   try {
     const propertyId = req.params.id;
-    
+
     // Find property
     let property = await Property.findById(propertyId);
-    
+
     if (!property) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Property not found" 
+      return res.status(404).json({
+        success: false,
+        message: "Property not found"
       });
     }
-    
+
     // Check ownership
     if (property.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res.status(403).json({ 
-        success: false, 
-        message: "Not authorized to update this property" 
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this property"
       });
     }
-    
+
     // Handle image uploads if any
     let newImages = [];
     if (req.files && req.files.length > 0) {
       const imagePromises = req.files.map(file => uploadImage(file.path));
       const imageUrls = await Promise.all(imagePromises);
-      
+
       newImages = imageUrls.map(url => ({
         url,
         public_id: url.split('/').pop().split('.')[0]
       }));
     }
-    
+
     // Handle removed images
     let currentImages = [...property.images];
     if (req.body.removedImages) {
       const removedImageIds = JSON.parse(req.body.removedImages);
       currentImages = currentImages.filter(img => !removedImageIds.includes(img._id.toString()));
     }
-    
+
     // Prepare update data
     const updateData = {
       ...req.body
     };
-    
+
     // Handle nested objects
     if (req.body.address || req.body.city || req.body.state || req.body.lat || req.body.lng) {
       updateData.location = {
@@ -273,7 +273,7 @@ export const updateProperty = async (req, res) => {
         city: req.body.city || property.location.city,
         state: req.body.state || property.location.state
       };
-      
+
       if (req.body.lat || req.body.lng) {
         updateData.location.coordinates = {
           lat: req.body.lat ? Number(req.body.lat) : property.location.coordinates.lat,
@@ -281,7 +281,7 @@ export const updateProperty = async (req, res) => {
         };
       }
     }
-    
+
     // Handle features
     if (req.body.bedrooms || req.body.bathrooms || req.body.area || req.body.parking) {
       updateData.features = {
@@ -292,27 +292,27 @@ export const updateProperty = async (req, res) => {
         parking: req.body.parking ? Number(req.body.parking) : property.features.parking
       };
     }
-    
+
     // Update images array
     updateData.images = [...currentImages, ...newImages];
-    
+
     // Update property
     const updatedProperty = await Property.findByIdAndUpdate(
       propertyId,
       updateData,
       { new: true, runValidators: true }
     ).populate("owner", "username email avatar");
-    
+
     res.status(200).json({
       success: true,
       property: updatedProperty
     });
   } catch (error) {
     console.error("Error updating property:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: "Error updating property", 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      message: "Error updating property",
+      error: error.message
     });
   }
 };
@@ -321,44 +321,44 @@ export const updateProperty = async (req, res) => {
 export const deleteProperty = async (req, res) => {
   try {
     const propertyId = req.params.id;
-    
+
     // Find property
     const property = await Property.findById(propertyId);
-    
+
     if (!property) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Property not found" 
+      return res.status(404).json({
+        success: false,
+        message: "Property not found"
       });
     }
-    
+
     // Check ownership
     if (property.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res.status(403).json({ 
-        success: false, 
-        message: "Not authorized to delete this property" 
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to delete this property"
       });
     }
-    
+
     // Remove property from user's listings
     await User.findByIdAndUpdate(
       property.owner,
       { $pull: { listings: propertyId } }
     );
-    
+
     // Delete property
     await Property.findByIdAndDelete(propertyId);
-    
+
     res.status(200).json({
       success: true,
       message: "Property deleted successfully"
     });
   } catch (error) {
     console.error("Error deleting property:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: "Error deleting property", 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      message: "Error deleting property",
+      error: error.message
     });
   }
 };
@@ -368,10 +368,10 @@ export const getUserProperties = async (req, res) => {
   try {
     // Check for userId in both params and query to support both approaches
     const userId = req.params.userId || req.query.userId || req.user.id;
-    
+
     const properties = await Property.find({ owner: userId })
       .sort("-createdAt");
-    
+
     res.status(200).json({
       success: true,
       count: properties.length,
@@ -379,10 +379,10 @@ export const getUserProperties = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching user properties:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: "Error fetching user properties", 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      message: "Error fetching user properties",
+      error: error.message
     });
   }
 };
@@ -392,58 +392,58 @@ export const managePropertyImages = async (req, res) => {
   try {
     const { id: propertyId } = req.params;
     const { action } = req.query; // 'add' or 'remove'
-    
+
     if (!['add', 'remove'].includes(action)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Invalid action. Use 'add' or 'remove'" 
+      return res.status(400).json({
+        success: false,
+        message: "Invalid action. Use 'add' or 'remove'"
       });
     }
-    
+
     // Find property
     const property = await Property.findById(propertyId);
-    
+
     if (!property) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Property not found" 
+      return res.status(404).json({
+        success: false,
+        message: "Property not found"
       });
     }
-    
+
     // Check ownership
     if (property.owner.toString() !== req.user.id && req.user.role !== "admin") {
-      return res.status(403).json({ 
-        success: false, 
-        message: "Not authorized to modify this property" 
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to modify this property"
       });
     }
-    
+
     if (action === 'add') {
       // Add new images
       if (!req.files || req.files.length === 0) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "No images provided" 
+        return res.status(400).json({
+          success: false,
+          message: "No images provided"
         });
       }
-      
+
       // Upload images to Cloudinary
       const imagePromises = req.files.map(file => uploadImage(file.path));
       const imageUrls = await Promise.all(imagePromises);
-      
+
       // Format images for database
       const newImages = imageUrls.map(url => ({
         url,
         public_id: url.split('/').pop().split('.')[0]
       }));
-      
+
       // Update property with new images
       const updatedProperty = await Property.findByIdAndUpdate(
         propertyId,
         { $push: { images: { $each: newImages } } },
         { new: true }
       );
-      
+
       return res.status(200).json({
         success: true,
         message: "Images added successfully",
@@ -452,21 +452,21 @@ export const managePropertyImages = async (req, res) => {
     } else {
       // Remove image
       const { imageId } = req.body;
-      
+
       if (!imageId) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Image ID is required" 
+        return res.status(400).json({
+          success: false,
+          message: "Image ID is required"
         });
       }
-      
+
       // Update property by removing the image
       const updatedProperty = await Property.findByIdAndUpdate(
         propertyId,
         { $pull: { images: { public_id: imageId } } },
         { new: true }
       );
-      
+
       return res.status(200).json({
         success: true,
         message: "Image removed successfully",
@@ -475,10 +475,10 @@ export const managePropertyImages = async (req, res) => {
     }
   } catch (error) {
     console.error("Error managing property images:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: "Error managing property images", 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      message: "Error managing property images",
+      error: error.message
     });
   }
 };
@@ -489,7 +489,6 @@ export const contactPropertyOwner = async (req, res) => {
     const { id } = req.params;
     const { name, email, phone, message } = req.body;
 
-    console.log(req.body);
 
     // Find property and populate owner details
     const property = await Property.findById(id).populate("owner", "email username");
